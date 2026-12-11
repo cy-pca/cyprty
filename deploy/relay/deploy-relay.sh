@@ -46,8 +46,14 @@ if pgrep -x arisrv >/dev/null; then
   sleep 1
 fi
 cd $B
+# humanoid@1's G1: the robot's model the bundle carries (build-relay.sh), named for an arisrv that
+# knows the flag (an older one would refuse it; it finds the model beside bin/ by itself anyway).
+G1=()
+if [[ -f share/mujoco-menagerie/unitree_g1/scene.xml ]] && grep -qa -- --mujoco-menagerie bin/arisrv; then
+  G1=(--mujoco-menagerie "$B/share/mujoco-menagerie")
+fi
 sudo -u tfx setsid nohup env CVC_ARISRV_ROOM_DEBUG=1 ./bin/arisrv --room $ROOM \
-  --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 \
+  --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 "${G1[@]}" \
   > /home/tfx/ariadne/relay-${B##*/}.log 2>&1 < /dev/null &
 sleep 3
 head -5 /home/tfx/ariadne/relay-${B##*/}.log

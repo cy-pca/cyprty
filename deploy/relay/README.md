@@ -22,6 +22,16 @@ bash deploy/relay/deploy-relay.sh relay-3.7.10
 bash deploy/relay/deploy-relay.sh status
 ```
 
+**humanoid@1's G1.** A libcvc release whose package links MuJoCo (transfix/libcvc#1756 and after)
+runs humanoid@1's avatars as the Unitree G1 walking in MuJoCo on the relay, and sends each robot's
+joints in the pose stream so every client draws it. `build-relay.sh` then bundles the robot's model
+too: `cvcpkg install mujoco-menagerie` beside arisrv, and the Menagerie's `unitree_g1` (its scene,
+its MJCF, the meshes the MJCF names and its BSD-3 LICENSE, about 20 MB) copied into the bundle's
+`share/mujoco-menagerie/`, where arisrv finds it beside `bin/`. `deploy-relay.sh` names it with
+`--mujoco-menagerie` when the bundle's arisrv knows the flag. `BUILT-FROM` says whether a bundle has
+the G1. An older release bundles as before: no MuJoCo, no model. Whether the room's avatars are G1s
+is the room's rules (the world the relay runs).
+
 The bundle carries libcvc's libraries itself, so paladin needs no cvcpkg. `build-relay.sh` stops if
 arisrv's RUNPATH isn't `$ORIGIN/../lib`, if `ldd` finds a library missing, or if arisrv and libcvc
 come from different releases.
