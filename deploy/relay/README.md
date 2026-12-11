@@ -29,8 +29,14 @@ too: `cvcpkg install mujoco-menagerie` beside arisrv, and the Menagerie's `unitr
 its MJCF, the meshes the MJCF names and its BSD-3 LICENSE, about 20 MB) copied into the bundle's
 `share/mujoco-menagerie/`, where arisrv finds it beside `bin/`. `deploy-relay.sh` names it with
 `--mujoco-menagerie` when the bundle's arisrv knows the flag. `BUILT-FROM` says whether a bundle has
-the G1. An older release bundles as before: no MuJoCo, no model. Whether the room's avatars are G1s
-is the room's rules (the world the relay runs).
+the G1. An older release bundles as before: no MuJoCo, no model.
+
+**The room's rules** are `room-rules.ari`: the stock person first, as every avatar starts, and the G1
+beside it, which a participant picks with the Avatar window's Body picker (a per-person pick, not
+every avatar). `deploy-relay.sh` writes it into the bundle at each deploy and passes it with `--doc`
+to a relay that runs the G1; the room's scene stays the stock world's. Any other relay runs the
+stock rules, the person alone. The relay's log says what the room offers (`[arisrv] rules: ... or
+picked: g1 ...`), and `deploy-relay.sh` prints those lines.
 
 The bundle carries libcvc's libraries itself, so paladin needs no cvcpkg. `build-relay.sh` stops if
 arisrv's RUNPATH isn't `$ORIGIN/../lib`, if `ldd` finds a library missing, or if arisrv and libcvc

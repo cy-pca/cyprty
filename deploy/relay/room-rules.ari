@@ -1,0 +1,16 @@
+# The room's rules (libcvc docs/roadmap/ARIADNE_WORLDS.md WD2 and section 18.12): the stock person
+# first, as every avatar starts, and the Unitree G1 beside it, which a participant picks with the
+# Avatar window's Body picker; the relay then walks that participant's avatar as the G1 in MuJoCo
+# and sends its joints in the pose stream. The scene stays the stock world's (no scene: here).
+#
+# deploy-relay.sh writes this into the bundle and passes it with --doc to a relay that runs the G1
+# (its bundle has the model and its arisrv knows --mujoco-menagerie); any other relay runs the
+# stock rules, the person alone.
+meta: { name: cyprty room rules }
+world:
+  avatars:
+    archetypes:
+      person: { body: { mass: 70, width: 0.5, height: 1.7, density: 985 }, controllers: [walker@2] }
+      g1: { body: { mass: 35, width: 0.45, height: 1.32 }, controllers: [humanoid@1] }
+  controllers:
+    humanoid@1: { kernel: humanoid, version: 1, params: { max_vx: 1.0, walk_speed: 0.8 } }
