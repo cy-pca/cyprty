@@ -7,7 +7,12 @@
 # The bundle goes catx-03:$WORK/NAME -> paladin:/home/tfx/ariadne/NAME; earlier bundles stay where
 # they are, so going back is `deploy-relay.sh <the previous NAME>`. The relay listens on 7700 (gRPC
 # state), 7701 (gRPC media) and 7702 (WebSocket, which cyberpcangel.com/cyprty-ws tunnels to).
+#
+# The room's rules (room-rules.ari, beside this script: the stock person and the G1 a participant
+# may pick) are written into the bundle at each deploy, so they change without a new bundle. Only a
+# relay that runs the G1 is given them (--doc); any other runs the stock rules.
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
 HOST=${HOST:-tfx@catx-00.tx.wtf}
 # Where build-relay.sh left the bundle. The FQDN: a bare catx-03 resolves only where an ssh alias
 # says so.
@@ -33,8 +38,11 @@ EOS
   ssh -o BatchMode=yes "$BUILD_HOST" "test -x $WORK/$NAME/bin/arisrv && tar czf - -C $WORK $NAME" |
     ssh -o BatchMode=yes "$HOST" "lxc exec paladin --project catx -- bash -c 'mkdir -p /home/tfx/ariadne && rm -rf /home/tfx/ariadne/$NAME && tar xzf - -C /home/tfx/ariadne && chown -R tfx:tfx /home/tfx/ariadne/$NAME'"
   echo "=== swap the running relay (same ports) ==="
-  { echo "B=/home/tfx/ariadne/$NAME ROOM=$ROOM"; cat <<'EOS'
+  { echo "B=/home/tfx/ariadne/$NAME ROOM=$ROOM"
+    echo "cat > \$B/room-rules.ari <<'ROOM_RULES'"; cat "$HERE/room-rules.ari"; echo "ROOM_RULES"
+    cat <<'EOS'
 set -e
+chown tfx:tfx $B/room-rules.ari
 cat $B/BUILT-FROM
 ldd $B/bin/arisrv | grep "not found" && { echo "FATAL: unresolved libraries"; exit 1; } || true
 for p in $(pgrep -x arisrv); do echo "stopping $p: $(tr '\0' ' ' < /proc/$p/cmdline)"; kill $p; done
@@ -46,11 +54,19 @@ if pgrep -x arisrv >/dev/null; then
   sleep 1
 fi
 cd $B
+# humanoid@1's G1: the robot's model the bundle carries (build-relay.sh), named for an arisrv that
+# knows the flag (an older one would refuse it; it finds the model beside bin/ by itself anyway),
+# and the room's rules that offer it (an arisrv without humanoid@1 would refuse them).
+G1=()
+if [[ -f share/mujoco-menagerie/unitree_g1/scene.xml ]] && grep -qa -- --mujoco-menagerie bin/arisrv; then
+  G1=(--mujoco-menagerie "$B/share/mujoco-menagerie" --doc "$B/room-rules.ari")
+fi
 sudo -u tfx setsid nohup env CVC_ARISRV_ROOM_DEBUG=1 ./bin/arisrv --room $ROOM \
-  --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 \
+  --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 "${G1[@]}" \
   > /home/tfx/ariadne/relay-${B##*/}.log 2>&1 < /dev/null &
 sleep 3
 head -5 /home/tfx/ariadne/relay-${B##*/}.log
+grep -a '^\[arisrv\] rules:' /home/tfx/ariadne/relay-${B##*/}.log || true
 pgrep -x arisrv -a || { echo "FATAL: the new relay is not running; its log ends:"
                         tail -5 /home/tfx/ariadne/relay-${B##*/}.log; exit 1; }
 EOS
