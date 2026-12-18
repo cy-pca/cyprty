@@ -39,6 +39,10 @@ verify.py          every staged file served byte for byte, scripts as JavaScript
   the file and finds none uses the copy compiled into `arigl.wasm`, from a `blob:` URL (this site
   has no Content-Security-Policy), after a 404. `?audio=sdl` puts them back on SDL's
   ScriptProcessorNode, for an A/B.
+- **The G1's skin.** `share/cyprty/skins/` (mujoco-characters 0.3.0's `g1_mannequin.skn` and its
+  texture) ships with the documents. `ariadne.config.json` preloads both and points
+  `CVC_AVATAR_SKINS` at them, so an `arigl-web` from 4.0.19 on draws a guest who picks the G1 as
+  the mannequin, not its boxes. `cyprty-deploy.sh` takes `.skn` from cy-pca/ops#22 on.
 - **Only when something moved.** `.built-from`'s first word fingerprints the arigl-web bundle, the
   documents and the files that shape the payload (`ariadne.config.json`, `stage.sh`, ops'
   workflow). A run that matches the live one stops; `force` publishes anyway.

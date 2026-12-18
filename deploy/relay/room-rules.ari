@@ -6,11 +6,20 @@
 # deploy-relay.sh writes this into the bundle and passes it with --doc to a relay that runs the G1
 # (its bundle has the model and its arisrv knows --mujoco-menagerie); any other relay runs the
 # stock rules, the person alone.
+#
+# The G1's skin (transfix/libcvc#1885, libcvc 4.0.19 on): each client draws g1_mannequin.skn over
+# the robot's bodies from the joint block, textured with g1_mannequin.png, where it has the files
+# (find_avatar_skin). The page preloads them from share/cyprty/skins (its ariadne.config.json sets
+# CVC_AVATAR_SKINS); a native client finds them in a prefix with mujoco-characters 0.3.0. A client
+# without them draws the robot's boxes.
 meta: { name: cyprty room rules }
 world:
   avatars:
     archetypes:
       person: { body: { mass: 70, width: 0.5, height: 1.7, density: 985 }, controllers: [walker@2] }
-      g1: { body: { mass: 35, width: 0.45, height: 1.32 }, controllers: [humanoid@1] }
+      g1:
+        body: { mass: 35, width: 0.45, height: 1.32 }
+        controllers: [humanoid@1]
+        skin: { file: g1_mannequin.skn, texture: g1_mannequin.png }
   controllers:
     humanoid@1: { kernel: humanoid, version: 1, params: { max_vx: 1.0, walk_speed: 0.8 } }
