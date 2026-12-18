@@ -42,9 +42,11 @@ extra=$(find "$WORK" -mindepth 1 -maxdepth 1 ! -name "$SITE" -print)
 [[ -z "$extra" ]] || { echo "FATAL: payload has more than $SITE: $extra"; exit 1; }
 odd=$(find "$WORK" -mindepth 1 ! -type f ! -type d -print)
 [[ -z "$odd" ]] || { echo "FATAL: payload has links or special files: $odd"; exit 1; }
+# .skn: an avatar's skin (MuJoCo's SKN mesh, data the page preloads and draws; nothing runs it).
 bad=$(find "$WORK" -type f ! \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.wasm' \
         -o -name '*.json' -o -name '*.ari' -o -name '*.md' -o -name '*.txt' -o -name '*.png' \
-        -o -name '*.jpg' -o -name '*.svg' -o -name 'LICENSE*' -o -name '.built-from' \) -print)
+        -o -name '*.jpg' -o -name '*.svg' -o -name '*.skn' -o -name 'LICENSE*' \
+        -o -name '.built-from' \) -print)
 [[ -z "$bad" ]] || { echo "FATAL: payload has files a page doesn't serve: $bad"; exit 1; }
 [[ -f "$WORK/$SITE/index.html" && -f "$WORK/$SITE/main.ari" ]] ||
   { echo "FATAL: payload has no index.html or main.ari"; exit 1; }
@@ -80,6 +82,7 @@ cat > "$NEW" <<CONF
     </IfModule>
     AddType application/wasm .wasm
     AddType text/plain .ari
+    AddType application/octet-stream .skn
     AddCharset utf-8 .ari .json .js .css .html .md
     <IfModule mod_deflate.c>
         AddOutputFilterByType DEFLATE application/wasm application/javascript text/javascript text/html text/css text/plain application/json

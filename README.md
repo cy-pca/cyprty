@@ -23,6 +23,7 @@ branding on top of that baseline ([docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ```
 share/cyprty/main.ari          the app
+share/cyprty/skins/            the G1 avatar's skin, which the page preloads (README there)
 web/ariadne.config.json        the page config, for serving the app yourself
 deploy/cyberpcangel/           what https://cyberpcangel.com/cyprty/ is made of (cy-pca/ops deploys it)
 deploy/relay/                  how the room's relay is built and run (README there)
@@ -39,7 +40,7 @@ cvcpkg install arigl-web --platform wasm --arch wasm32 --link static --prefix ./
 mkdir -p site && cp ./deps/share/arigl-web/{index.html,arigl-web.js,arigl-web.css,arigl.js,arigl.wasm} site/
 # A newer arigl-web also has the mic and speaker's AudioWorklets.
 [ -f ./deps/share/arigl-web/cvc-audio-worklet.js ] && cp ./deps/share/arigl-web/cvc-audio-worklet.js site/
-cp share/cyprty/*.ari web/ariadne.config.json site/
+cp -R share/cyprty/. site/ && cp web/ariadne.config.json site/
 python3 -m http.server 8080 --directory site
 ```
 

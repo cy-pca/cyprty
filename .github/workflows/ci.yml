@@ -49,10 +49,14 @@ jobs:
       - name: The page configs parse
         run: |
           python3 - <<'EOF'
-          import json, re, sys
+          import json, pathlib, re, sys
           for p in ('web/ariadne.config.json', 'deploy/cyberpcangel/ariadne.config.json'):
               c = json.load(open(p, encoding='utf-8'))
               assert c.get('src') == 'main.ari' and c.get('src_param') is False, p + ': pin main.ari'
+              # The page fetches each preload beside main.ari before it starts: a missing one is a
+              # page that never loads.
+              for f in c.get('preload') or []:
+                  assert pathlib.Path('share/cyprty', f).is_file(), p + ': preload ' + f + ' is not in share/cyprty'
               for key in ('url_env', 'fragment_env'):
                   for param, rule in (c.get(key) or {}).items():
                       if isinstance(rule, dict) and 'match' in rule:
@@ -98,11 +102,15 @@ jobs:
             printf '#!/bin/sh\nexit 0\n' > "$T/bin/$c"; chmod +x "$T/bin/$c"
           done
           mkdir -p "$T/payload/cyprty"
-          cp share/cyprty/main.ari deploy/cyberpcangel/ariadne.config.json "$T/payload/cyprty/"
+          # The documents as stage.sh copies them: main.ari and the G1's skin (skins/).
+          cp -R share/cyprty/. "$T/payload/cyprty/"
+          cp deploy/cyberpcangel/ariadne.config.json "$T/payload/cyprty/"
           echo '<!doctype html>' > "$T/payload/cyprty/index.html"
           tar czf - -C "$T/payload" cyprty | PATH="$T/bin:$PATH" CYPRTY_APACHE_ETC="$T/apache" \
             CYPRTY_TMPDIR="$T/tmp" bash deploy/cyberpcangel/cyprty-deploy.sh
           test -f "$T/www/cyprty/main.ari"
+          cmp share/cyprty/skins/g1_mannequin.skn "$T/www/cyprty/skins/g1_mannequin.skn"
+          grep -q 'AddType application/octet-stream .skn' "$T/apache/conf-available/cyprty.conf"
           grep -q 'ProxyPass        /cyprty-ws' "$T/apache/conf-available/cyprty.conf"
           # A payload with a file a page doesn't serve is refused.
           echo x > "$T/payload/cyprty/evil.php"
