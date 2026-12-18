@@ -14,7 +14,7 @@ cvcpkg.org publishes it (cy-pca/mujoco-characters `skins/`, made by its `tools/m
 | --- | --- |
 | `g1_mannequin.skn` | `c86213af4f3039e2404cf26e3a337c903b9c225dfe78907d53548a83d33bd2c1` |
 | `g1_mannequin.png` | `20890d329208686298777cd37bdbff75a11a61e83ed1feb37c30aebbe38bf891` |
-| `LICENSE.unitree_g1` | `f06e3555fa07ac5bf70d2b7ceaad3d9a2ec32d46edc582b9b9d60ccb752fdb68` |
+| `LICENSE.unitree_g1` | `98335465f43a20b5850e4651db6e74c4aa1e9fc8e8813d38f345178045c0da50` (LF line endings) |
 
 Everything in them is made by mujoco-characters, except the bones' bind poses, which are the G1's
 bodies from mujoco-menagerie (BSD-3-Clause, Unitree Robotics): `LICENSE.unitree_g1`.
