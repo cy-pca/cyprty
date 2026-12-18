@@ -9,11 +9,14 @@
 # Globs are relative to the repository root: `**` is any number of directories, `*` and `?`
 # match within a name. A file goes to the first area that matches it, unless an exclude does.
 #
-# No document test runs in this repository's CI yet, so every file here reads 0 % until one does
-# (allow-no-shards in the job; adding the tests is a separate task).
+# The shards come from the documents job's tests/run.sh: main.ari's tests in arigl, the room
+# rules' in an ari client. The relay that serves the rules is not measured (tests/run.sh kills it).
 
 # The app.
 gate    app    share/cyprty/**/*.ari
 
 # The relay's room rules, which deploy-relay.sh passes to the relay with --doc.
 gate    relay  deploy/relay/*.ari
+
+# Test documents (tests/peer.ari, the peer main.ari's tests meet) are test code.
+exclude tests/**
