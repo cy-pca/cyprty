@@ -135,3 +135,116 @@ windows:
 # Join, open the camera and mic, follow a name change and a device switch, keep the Avatar window's
 # pickers, the Users rows and the Chat window current (conference.ari's conference-step).
 on_tick: (conference-step)
+
+# The document's tests (tests/run.sh): `arigl test --relay URL --relay-room ROOM` joins a local
+# relay serving the room's rules (deploy/relay/room-rules.ari), with conf.room, conf.self and
+# cam_synthetic set as the host sets them (`--set`), and a peer, carol (tests/peer.ari), in the
+# room. Each test waits for what on_tick's conference-step makes of the room, then does what a
+# window does (write the state a picker or the Name field binds) and checks the outcome. They run
+# in order: one client is one participant. Every other host skips this block.
+tests:
+  it_joins_the_room_as_its_name: |
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "joined") "1"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "joined.name") (state-get "conf.self")) (state-get "joined.name"))
+    (assert (= (state-get "name_error") "") (state-get "name_error"))
+    (assert (string.starts-with (state-get "room.token")
+                                (str-concat "conf.rooms." (state-get "conf.room") ".participants."))
+            (state-get "room.token"))
+    (set here #f)
+    (for p (room-roster (state-get "conf.room"))
+      (if (= (get-attr p "name") (state-get "conf.self")) (set here #t) #f))
+    (assert here (room-roster (state-get "conf.room")))
+
+  # What the View menu's items bind: open from the start, and the Audio window closed until View >
+  # Audio opens it.
+  the_windows_open_but_audio: |
+    (for id (list "mycam" "users" "chat" "myavatar")
+      (assert (= (state-get (str-concat "tree." id ".open")) "1") id))
+    (assert (= (state-get "tree.audio.open") "0") (state-get "tree.audio.open"))
+    (state-set "tree.audio.open" "1") ; View > Audio
+    (sleep 0.2)
+    (assert (= (state-get "tree.audio.open") "1"))
+
+  it_opens_the_mic_then_the_camera: |
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "media.opened") "1"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (!= (state-get "mic_token") "") "a mic stream")
+    (assert (!= (state-get "cam_token") "") "a camera stream")
+    (assert (and (= (state-get "mic_on") "1") (= (state-get "cam_on") "1")) "both start on")
+
+  the_users_window_lists_the_peer: |
+    (set n 0)
+    (set seen #f)
+    (while (and (< n 100) (not seen))
+      (for i (range (int (or (state-get "peer.count") "0")))
+        (if (= (state-get (str-concat "peer." i ".name")) "carol") (set seen #t) #f))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert seen "no row for carol (tests/peer.ari)")
+
+  the_body_picker_offers_the_rooms_bodies: |
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "avatar.archetypes") "person\ng1"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (string.split (state-get "avatar.archetypes") "\n") (list "person" "g1"))
+            (state-get "avatar.archetypes"))
+    (assert (= (state-get "avatar.archetype") "person") (state-get "avatar.archetype"))
+    (assert (= (state-get "avatar.archetype_note") "") (state-get "avatar.archetype_note"))
+
+  picking_the_g1_is_accepted: |
+    (state-set "avatar.archetype" "g1") ; the Body picker
+    (set n 0)
+    (while (and (< n 100) (!= (get-attr (room-archetype (state-get "room.token")) "archetype") "g1"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (sleep 0.5) ; the relay's ruling
+    (set b (room-archetype (state-get "room.token")))
+    (assert (and (get-attr b "ok") (= (get-attr b "archetype") "g1")) b)
+    (assert (= (state-get "avatar.sent.archetype") "g1"))
+    (assert (= (state-get "avatar.archetype_note") "") (state-get "avatar.archetype_note"))
+
+  a_body_the_room_refuses_says_why: |
+    (state-set "avatar.archetype" "tank")
+    (set n 0)
+    (while (and (< n 100) (= (state-get "avatar.archetype_note") ""))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "avatar.archetype_note") "Not that body: no avatar archetype 'tank'")
+            (state-get "avatar.archetype_note"))
+    (state-set "avatar.archetype" "person") ; and back
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "avatar.archetype_note") ""))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "avatar.archetype_note") "") (state-get "avatar.archetype_note"))
+    (assert (= (get-attr (room-archetype (state-get "room.token")) "archetype") "person"))
+
+  a_free_name_is_taken_up: |
+    (state-set "conf.self" "dave") ; the Name field
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "joined.name") "dave"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "joined.name") "dave") (state-get "joined.name"))
+    (assert (= (state-get "name_error") "") (state-get "name_error"))
+
+  a_name_already_in_the_room_is_refused: |
+    (state-set "conf.self" "carol")
+    (set n 0)
+    (while (and (< n 100) (= (state-get "name_error") ""))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "name_error") "name 'carol' is taken; pick another") (state-get "name_error"))
+    (assert (= (state-get "joined.name") "dave") "the old name stays")
+    (state-set "conf.self" "dave") ; back to it: the error clears
+    (set n 0)
+    (while (and (< n 100) (!= (state-get "name_error") ""))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (state-get "name_error") "") (state-get "name_error"))

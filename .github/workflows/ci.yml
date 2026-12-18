@@ -1,11 +1,9 @@
 name: ci
 
-# Checks what this repository holds: the documents, the page configs and the deploy scripts. It
-# runs on GitHub-hosted runners only: this repository is public, and a pull request's workflows
-# must not reach the self-hosted runners on catx-03.
-#
-# Running the documents themselves (a client joining a relay in the packaged arigl) comes when
-# cvcpkg.org has an arigl that runs a conference: docs/ROADMAP.md.
+# Checks what this repository holds: the documents, the page configs and the deploy scripts, and
+# runs the documents' tests (tests/run.sh) on the released hosts from cvcpkg.org. It runs on
+# GitHub-hosted runners only: this repository is public, and a pull request's workflows must not
+# reach the self-hosted runners on catx-03.
 
 on:
   push:
@@ -112,15 +110,79 @@ jobs:
           fi
           echo "ok   cyprty-deploy.sh"
 
+  # The documents' tests (tests/run.sh): a relay on loopback serving deploy/relay/room-rules.ari
+  # (and copies of it with a rule broken, which it must refuse), the rules' tests in an ari client
+  # of it, and main.ari's in arigl with a peer in the room. The hosts are one libcvc release's, from
+  # cvcpkg; arigl draws with Mesa's llvmpipe under Xvfb. With CVC_ARI_COVERAGE set, ari and arigl
+  # each write a coverage shard, which the ari-coverage job reads.
+  documents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LIBCVC: 4.0.19 # the release the tests were written against; 4.0.19 is the first whose hosts write shards
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out libcvc's cvcpkg CLI action
+        uses: actions/checkout@v4
+        with:
+          repository: transfix/libcvc
+          ref: master
+          path: .libcvc-actions
+          sparse-checkout: .github/actions/cvcpkg-cli
+
+      - name: Install the cvcpkg CLI
+        uses: ./.libcvc-actions/.github/actions/cvcpkg-cli
+
+      # One prefix: the hosts, and Xvfb and Mesa beside arigl's libglvnd (the vtk bundle's), which
+      # finds libGLX_mesa.so.0 there through its $ORIGIN RUNPATH (as libcvc's CI does).
+      - name: Install ari, arigl, arisrv, Xvfb and Mesa (cvcpkg)
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/ari"
+          cvcpkg install "ari==$LIBCVC" "arigl==$LIBCVC" "arisrv==$LIBCVC" xvfb mesa --prefix "$prefix" \
+            --config release --link shared --no-fallback-to-source
+          sed -n '/^- name: \(ari\|arigl\|arisrv\|libcvc\)$/{p;n;p;}' "$prefix/share/libcvc-deps/lockfile.yaml"
+          "$prefix/bin/Xvfb" :99 -screen 0 1280x1024x24 >"$RUNNER_TEMP/xvfb.log" 2>&1 &
+          for _ in $(seq 1 50); do
+            [ -e /tmp/.X11-unix/X99 ] && break
+            sleep 0.2
+          done
+          [ -e /tmp/.X11-unix/X99 ] ||
+            { echo "::error::Xvfb did not come up on :99"; cat "$RUNNER_TEMP/xvfb.log"; exit 1; }
+          {
+            echo "DISPLAY=:99"
+            echo "LIBGL_ALWAYS_SOFTWARE=1"
+            echo "GALLIUM_DRIVER=llvmpipe"
+          } >>"$GITHUB_ENV"
+
+      - name: tests/run.sh
+        env:
+          CVC_ARI_COVERAGE: ${{ runner.temp }}/aricov
+        run: |
+          mkdir -p "$CVC_ARI_COVERAGE"
+          bash tests/run.sh "$RUNNER_TEMP/ari/bin"
+          echo "$(find "$CVC_ARI_COVERAGE" -name '*.json' | wc -l) coverage shard(s)"
+
+      # The shards hold document paths and counts only.
+      - name: Upload the Ariadne coverage shards
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ari-coverage-shards-documents
+          path: ${{ runner.temp }}/aricov
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The documents' coverage (libcvc's reusable workflow, transfix/libcvc ACV-9): the per-file text
   # report (ari-coverage.txt, in the log), the lcov and genhtml's pages (artifact
-  # ari-coverage-html) and the job summary, over ci/ari_coverage/code_base.txt. No document test
-  # runs here yet, so the lane reads 0 %, every file listed at 0 % (allow-no-shards), until one
-  # does; adding them is a separate task. Report-only (no `min:`).
+  # ari-coverage-html) and the job summary, over ci/ari_coverage/code_base.txt, from the shards the
+  # documents job uploads. A run with no shard fails. Report-only (no `min:`).
   ari-coverage:
+    needs: documents
+    if: ${{ !cancelled() }}
     uses: transfix/libcvc/.github/workflows/ari-coverage.yml@ci/acv9-ari-coverage-workflow
     with:
       code-base: ci/ari_coverage/code_base.txt
       title: cyprty document coverage
-      allow-no-shards: true
       libcvc-ref: ci/acv9-ari-coverage-workflow

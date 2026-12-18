@@ -5,8 +5,9 @@
 #
 # deploy-relay.sh writes this into the bundle and passes it with --doc to a relay that runs the G1
 # (its bundle has the model and its arisrv knows --mujoco-menagerie); any other relay runs the
-# stock rules, the person alone.
-meta: { name: cyprty room rules }
+# stock rules, the person alone. min_libcvc is the first release that runs humanoid@1: an older
+# relay refuses these rules.
+meta: { name: cyprty room rules, min_libcvc: 4.0.17 }
 world:
   avatars:
     archetypes:
@@ -14,3 +15,84 @@ world:
       g1: { body: { mass: 35, width: 0.45, height: 1.32 }, controllers: [humanoid@1] }
   controllers:
     humanoid@1: { kernel: humanoid, version: 1, params: { max_vx: 1.0, walk_speed: 0.8 } }
+
+# The rules as a participant meets them (tests/run.sh): `arisrv --doc` serves this file, and `ari
+# test --relay URL --relay-room ROOM --set room=ROOM` runs these tests in a client of that relay.
+# They ask the relay for a body, as the Avatar window's Body picker does, and read its ruling, so
+# they run in order: a client is one participant. The relay and every other host skip this block
+# (the relay only notes, at start, that it has no room-* verbs for it). What the relay made of the
+# bodies and controllers is in its "[arisrv] rules:" lines, which tests/run.sh checks, and a rule
+# it refuses outright stops it before it listens: tests/run.sh checks that on copies of this file
+# with one rule broken each.
+tests:
+  the_room_offers_the_person_then_the_g1: |
+    (set room (state-get "room"))
+    (assert (!= room nil) "run with --set room=ROOM (tests/run.sh)")
+    (set n 0)
+    (while (and (< n 100) (!= (length (room-archetypes room)) 2))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (string.join (room-archetypes room) ",") "person,g1") (room-archetypes room))
+
+  every_avatar_starts_as_the_person: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (assert (get-attr h "ok") h)
+    (set b (room-archetype h))
+    (assert (= (get-attr b "archetype") "person") b)
+    (assert (= (get-attr b "vehicle") "") b)
+    (assert (get-attr b "ok") b)
+
+  a_body_the_room_does_not_offer_is_refused: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (assert (get-attr (room-set-archetype h "tank") "ok") "the ask is sent")
+    (set n 0)
+    (while (and (< n 100) (get-attr (room-archetype h) "ok"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (set b (room-archetype h))
+    (assert (not (get-attr b "ok")) b)
+    (assert (= (get-attr b "why") "no avatar archetype 'tank'") b)
+
+  a_participant_may_pick_the_g1: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (assert (not (get-attr (room-archetype h) "ok")) "the test before left a refusal")
+    (assert (get-attr (room-set-archetype h "g1") "ok"))
+    (set n 0)
+    (while (and (< n 100) (not (get-attr (room-archetype h) "ok")))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (set b (room-archetype h))
+    (assert (get-attr b "ok") b)
+    (assert (= (get-attr b "archetype") "g1") b)
+    (assert (= (get-attr b "vehicle") "") b)
+
+  ids_are_matched_exactly: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (assert (get-attr (room-set-archetype h "G1") "ok"))
+    (set n 0)
+    (while (and (< n 100) (get-attr (room-archetype h) "ok"))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (assert (= (get-attr (room-archetype h) "why") "no avatar archetype 'G1'") (room-archetype h))
+
+  an_empty_id_asks_for_the_person_again: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (assert (not (get-attr (room-archetype h) "ok")) "the test before left a refusal")
+    (assert (get-attr (room-set-archetype h "") "ok"))
+    (set n 0)
+    (while (and (< n 100) (not (get-attr (room-archetype h) "ok")))
+      (sleep 0.1)
+      (set n (+ n 1)))
+    (set b (room-archetype h))
+    (assert (get-attr b "ok") b)
+    (assert (= (get-attr b "archetype") "person") b)
+
+  a_malformed_body_id_is_never_sent: |
+    (set h (room-join "" (state-get "room") (dict "name" "rules")))
+    (for id (list "not a name" "g1.arm" "g-1" "humanoid@1")
+      (set r (room-set-archetype h id))
+      (assert (not (get-attr r "ok")) (list id r))
+      (assert (= (get-attr r "error") "room-set-archetype: ID must be an archetype's id") (list id r)))
+    (sleep 0.5)
+    (set b (room-archetype h))
+    (assert (and (get-attr b "ok") (= (get-attr b "archetype") "person")) b)
