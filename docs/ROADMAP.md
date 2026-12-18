@@ -20,7 +20,7 @@ by hand. It now becomes documents run by the stock `arigl-web` package. What tha
 - [ ] The first deploy from this repository, then the `workflow_run` trigger (deploy after `ci`
       on a push to main), as cy-pca/nicotina has.
 - [ ] libcvc drops its `cyprty` build target and page.
-- [ ] `ci` runs the documents: a packaged arigl joining a local relay.
+- [x] `ci` runs the documents: a packaged arigl joining a local relay (tests/run.sh).
 
 ## 2. Built on the baseline
 
