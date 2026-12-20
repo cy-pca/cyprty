@@ -1,0 +1,10 @@
+# A peer for share/cyprty/main.ari's tests (tests/run.sh): `ari test --relay URL --relay-room ROOM
+# --set room=ROOM` joins the room as carol, so main.ari has someone else in it (a row in its Users
+# window, and a name it may not take), and stays until tests/run.sh stops it, or for two minutes.
+meta: { name: cyprty test peer, min_libcvc: 4.0.19 }
+tests:
+  carol_is_in_the_room: |
+    (set h (room-join "" (state-get "room") (dict "name" "carol")))
+    (assert (get-attr h "ok") h)
+    (print "peer: carol joined as" (get-attr h "pid"))
+    (sleep 120)

@@ -27,7 +27,9 @@ share/cyprty/skins/            the G1 avatar's skin, which the page preloads (RE
 web/ariadne.config.json        the page config, for serving the app yourself
 deploy/cyberpcangel/           what https://cyberpcangel.com/cyprty/ is made of (cy-pca/ops deploys it)
 deploy/relay/                  how the room's relay is built and run (README there)
-.github/workflows/             ci (the documents, configs and scripts), llm-gate
+tests/                         run.sh runs the documents' tests (their tests: blocks) against a relay
+ci/ari_coverage/               the documents the coverage lane counts
+.github/workflows/             ci (the documents, configs and scripts, and their tests), llm-gate
 ```
 
 ## Running it in a browser
@@ -176,6 +178,22 @@ WORK=/tmp/relay bash deploy/relay/build-relay.sh 3.7.10 relay
 
 [deploy/relay/README.md](deploy/relay/README.md) covers how cyprty's own room is built and run on
 paladin.
+
+## Testing
+
+`main.ari` and `deploy/relay/room-rules.ari` carry `tests:` blocks, which only `ari test` and
+`arigl test` run. [tests/run.sh](tests/run.sh) runs them against a relay of its own on loopback,
+with the hosts of one libcvc release (4.0.19 or newer):
+
+```bash
+cvcpkg install ari==4.0.19 arigl==4.0.19 arisrv==4.0.19 --prefix ./deps --config release --link shared
+bash tests/run.sh ./deps/bin
+```
+
+It also checks that the relay refuses copies of the room's rules with one rule broken. arigl
+needs a GL context: a desktop, or Xvfb and Mesa as `ci` sets them up. With `CVC_ARI_COVERAGE=DIR`
+set, ari and arigl write coverage shards into DIR; `ci`'s `ari-coverage` job reports them over
+[ci/ari_coverage/code_base.txt](ci/ari_coverage/code_base.txt).
 
 ## Contributing
 
