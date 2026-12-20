@@ -4,7 +4,6 @@
   "src_param": false,
   "env": {
     "CVC_ARIADNE_RELAY": "{ws_origin}/cyprty-ws",
-    "CVC_ARIADNE_NAME": "guest-{random}",
     "CVC_AVATAR_SKINS": "{doc_dir}skins"
   },
   "preload": ["skins/g1_mannequin.skn", "skins/g1_mannequin.png"],

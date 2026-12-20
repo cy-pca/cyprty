@@ -54,7 +54,7 @@ The page config ([web/ariadne.config.json](web/ariadne.config.json)) sets what a
 
 | URL | does |
 |---|---|
-| `?name=Alice` | your name in the room (otherwise `guest-xxxxx`) |
+| `?name=Alice` | your name in the room (otherwise the relay names you `guest-xxxx` and keeps it, or the name you pick, for this browser) |
 | `?relay=ws://host:port` | another relay (`ws://` or `wss://`) |
 | `?look=mouse` / `?look=drag` | start in mouse look or drag to look |
 | `?synthetic=1` | a test pattern instead of your camera |
