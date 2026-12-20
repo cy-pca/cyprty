@@ -61,12 +61,23 @@ G1=()
 if [[ -f share/mujoco-menagerie/unitree_g1/scene.xml ]] && grep -qa -- --mujoco-menagerie bin/arisrv; then
   G1=(--mujoco-menagerie "$B/share/mujoco-menagerie" --doc "$B/room-rules.ari")
 fi
+# Client ids and names across restarts (libcvc docs/roadmap/ARISRV_IDENTITY.md 2.10): the salt
+# client ids are hashed with, and the clients (id, name, first and last seen, ban), kept outside
+# the bundle so the next relay finds them. Owner-only. Only for an arisrv that knows the flags.
+IDS=()
+if grep -qa -- --clients-file bin/arisrv; then
+  install -d -o tfx -g tfx -m 700 /home/tfx/ariadne/identity
+  IDS=(--identity-salt-file /home/tfx/ariadne/identity/salt
+       --clients-file /home/tfx/ariadne/identity/clients)
+fi
 sudo -u tfx setsid nohup env CVC_ARISRV_ROOM_DEBUG=1 ./bin/arisrv --room $ROOM \
   --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 "${G1[@]}" \
+  "${IDS[@]}" \
   > /home/tfx/ariadne/relay-${B##*/}.log 2>&1 < /dev/null &
 sleep 3
 head -5 /home/tfx/ariadne/relay-${B##*/}.log
 grep -a '^\[arisrv\] rules:' /home/tfx/ariadne/relay-${B##*/}.log || true
+grep -a '^\[arisrv\] clients:' /home/tfx/ariadne/relay-${B##*/}.log || true
 pgrep -x arisrv -a || { echo "FATAL: the new relay is not running; its log ends:"
                         tail -5 /home/tfx/ariadne/relay-${B##*/}.log; exit 1; }
 EOS
