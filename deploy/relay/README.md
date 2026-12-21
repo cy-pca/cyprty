@@ -38,9 +38,45 @@ to a relay that runs the G1; the room's scene stays the stock world's. Any other
 stock rules, the person alone. The relay's log says what the room offers (`[arisrv] rules: ... or
 picked: g1 ...`), and `deploy-relay.sh` prints those lines.
 
+**Changing the rules.** There are two ways:
+
+- **In the document, from the next deploy.** Edit `room-rules.ari` under `world:` (the libcvc
+  `world:` block: archetypes, the room's policy with its energy budget, the controllers' params
+  and their own policies), then run `deploy-relay.sh` with the running bundle's name. The relay
+  restarts, so everyone in the room rejoins. `tests/run.sh` checks the file. From the first libcvc
+  release with transfix/libcvc#2020:
+  - **Each controller may have its own policy**, under `controllers: <id>: policy:`: its avatars'
+    `max_speed`, `allow_vertical`, and any energy key (`enabled`, `force_max`, `power_max`,
+    `power_rest`, `reserve_max`, `transport_cost`, `run_cost`, `empty`, `recover_fraction`). A key
+    it leaves out is the room's (`avatars: policy:`). So the G1 (`humanoid@1`) can have a battery's
+    reserve and no rest power while people (`walker@2`) keep the room's budget; each avatar's
+    ledger books what it spent under its own.
+  - **The run knobs:** `run_cost` (the room's or a controller's energy) and `run_speed` in a
+    controller's `params:`. Left out, they are the defaults: running costs 0.4 m g per metre
+    against walking's 0.2, a person runs at 4 m/s, and the G1's run is its 1.0 m/s `max_vx`.
+- **Live, as the room's admin.** `rules-change.sh FILE` sends FILE, a `world:` block's content, to
+  the running relay. The relay amends the rules in force with it: a controller named keeps what
+  FILE leaves out, so one key of the G1's policy can change alone, and `~` gives a key back to the
+  room's. It checks the result as it checks `room-rules.ari`, and every holon switches on the same
+  tick, half a second on. Nobody rejoins. The script's header has an example.
+  - A block that doesn't hold changes nothing, and the script prints why.
+  - A change lasts until the relay restarts. To keep one, put it in `room-rules.ari` as well.
+
+  It needs:
+  - a relay from the first libcvc release with transfix/libcvc#2020 (its `server.rules`), in a
+    bundle that has `bin/ari`, which `build-relay.sh` adds;
+  - an admin password on paladin, created once by whoever runs the room. Create it with
+    `install -m 600 -o tfx -g tfx /dev/null /home/tfx/ariadne/rcon-password`, then write the
+    password as its first line.
+
+  `deploy-relay.sh` starts the relay with the password when the file is there, and says
+  `admin: on`; without it, the room has no admin. The relay takes the password only over TLS or
+  the loopback, so `rules-change.sh` runs the bundle's `ari` on paladin itself, and the password
+  never leaves it.
+
 The bundle carries libcvc's libraries itself, so paladin needs no cvcpkg. `build-relay.sh` stops if
-arisrv's RUNPATH isn't `$ORIGIN/../lib`, if `ldd` finds a library missing, or if arisrv and libcvc
-come from different releases.
+the RUNPATH of arisrv or ari isn't `$ORIGIN/../lib`, if `ldd` finds a library missing, or if
+arisrv, ari and libcvc come from different releases.
 
 `deploy-relay.sh` stops the running arisrv and starts the new bundle on the same ports. Earlier
 bundles stay in `/home/tfx/ariadne/`, so going back is `deploy-relay.sh <the previous name>`.

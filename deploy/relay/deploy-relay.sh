@@ -11,6 +11,10 @@
 # The room's rules (room-rules.ari, beside this script: the stock person and the G1 a participant
 # may pick) are written into the bundle at each deploy, so they change without a new bundle. Only a
 # relay that runs the G1 is given them (--doc); any other runs the stock rules.
+#
+# The room's admin: with /home/tfx/ariadne/rcon-password on paladin (its first line the password,
+# readable by tfx alone), the relay is started with it (--rcon-password-file), and an admin may
+# change the rules while it runs (rules-change.sh). Without the file the room has no admin.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 HOST=${HOST:-tfx@catx-00.tx.wtf}
@@ -70,9 +74,18 @@ if grep -qa -- --clients-file bin/arisrv; then
   IDS=(--identity-salt-file /home/tfx/ariadne/identity/salt
        --clients-file /home/tfx/ariadne/identity/clients)
 fi
+# The room's admin (libcvc's rcon): the relay takes the password over TLS or the loopback only, so
+# an admin calls from paladin itself (rules-change.sh).
+ADMIN=()
+if [[ -f /home/tfx/ariadne/rcon-password ]]; then
+  ADMIN=(--rcon-password-file /home/tfx/ariadne/rcon-password)
+  echo "admin: on (/home/tfx/ariadne/rcon-password)"
+else
+  echo "admin: none (no /home/tfx/ariadne/rcon-password)"
+fi
 sudo -u tfx setsid nohup env CVC_ARISRV_ROOM_DEBUG=1 ./bin/arisrv --room $ROOM \
   --state-listen 0.0.0.0:7700 --media-listen 0.0.0.0:7701 --ws-listen 0.0.0.0:7702 "${G1[@]}" \
-  "${IDS[@]}" \
+  "${IDS[@]}" "${ADMIN[@]}" \
   > /home/tfx/ariadne/relay-${B##*/}.log 2>&1 < /dev/null &
 sleep 3
 head -5 /home/tfx/ariadne/relay-${B##*/}.log
