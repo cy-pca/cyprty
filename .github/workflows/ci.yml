@@ -127,7 +127,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      LIBCVC: 4.0.19 # the release the tests were written against; 4.0.19 is the first whose hosts write shards
+      # 4.0.19 is the first release whose hosts write shards. 4.0.22's relay no longer logs a line for
+      # each verb only the tests call, and its coverage counts a program that opens with a `;`
+      # comment (transfix/libcvc#1955).
+      LIBCVC: 4.0.22
     steps:
       - uses: actions/checkout@v4
 

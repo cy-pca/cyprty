@@ -158,9 +158,9 @@ tests:
       (if (= (get-attr p "name") (state-get "conf.self")) (set here #t) #f))
     (assert here (room-roster (state-get "conf.room")))
 
-  # What the View menu's items bind: open from the start, and the Audio window closed until View >
-  # Audio opens it.
   the_windows_open_but_audio: |
+    ; What the View menu's items bind: open from the start, and the Audio window closed until View >
+    ; Audio opens it.
     (for id (list "mycam" "users" "chat" "myavatar")
       (assert (= (state-get (str-concat "tree." id ".open")) "1") id))
     (assert (= (state-get "tree.audio.open") "0") (state-get "tree.audio.open"))
