@@ -3,10 +3,10 @@
 #
 #   tests/run.sh [BIN]
 #
-# BIN is the bin/ of a cvcpkg prefix with ari, arigl and arisrv from one libcvc release (4.0.19 or
+# BIN is the bin/ of a cvcpkg prefix with ari, arigl and arisrv from one libcvc release (4.0.22 or
 # newer):
 #
-#   cvcpkg install ari==4.0.19 arigl==4.0.19 arisrv==4.0.19 --prefix P
+#   cvcpkg install ari==4.0.22 arigl==4.0.22 arisrv==4.0.22 --prefix P
 #   tests/run.sh P/bin
 #
 # (default: $CYPRTY_TEST_BIN, else the directory of the `ari` on PATH). arigl test needs a GL
@@ -185,7 +185,7 @@ env $(client_env main a1) "$ARIGL" test --timeout 180 --relay "$url" --relay-roo
 stop_all
 if [[ $failed -ne 0 ]]; then
   echo "tests/run.sh: FAILED (the relay's log follows)"
-  sed 's/^/     /' "$relay_log" | grep -v '^     \[arisrv\] server document: test ' | tail -30
+  sed 's/^/     /' "$relay_log" | tail -30
   exit 1
 fi
 echo "tests/run.sh: all passed"
