@@ -3,10 +3,10 @@
 #
 #   tests/run.sh [BIN]
 #
-# BIN is the bin/ of a cvcpkg prefix with ari, arigl and arisrv from one libcvc release (4.0.22 or
+# BIN is the bin/ of a cvcpkg prefix with ari, arigl and arisrv from one libcvc release (4.0.24 or
 # newer):
 #
-#   cvcpkg install ari==4.0.22 arigl==4.0.22 arisrv==4.0.22 --prefix P
+#   cvcpkg install ari==4.0.24 arigl==4.0.24 arisrv==4.0.24 --prefix P
 #   tests/run.sh P/bin
 #
 # (default: $CYPRTY_TEST_BIN, else the directory of the `ari` on PATH). arigl test needs a GL

@@ -21,8 +21,10 @@
 # 54 minutes walking at 0.8 m/s, where it draws 337 W against its 300 W walking refill), and its
 # run, which is only a fast walk (1 m/s), refills as a walk does, not at a person's 100 W running.
 # What reads it: a relay before libcvc 4.0.23 warns that a controller's policy: is unknown and
-# ignores it; 4.0.23 takes reserve_max and warns that refill_run is unknown; the release with the
-# shared reserve takes both.
+# ignores it; 4.0.23 takes reserve_max and warns that refill_run is unknown; 4.0.24, the first
+# release with the shared reserve (transfix/libcvc#2069), takes both. min_libcvc stays the first
+# release that runs humanoid@1, so an older relay still serves the room (with the G1 on the
+# defaults), but `ari test` fails a document that loads with a warning, so tests/run.sh needs 4.0.24.
 meta: { name: cyprty room rules, min_libcvc: 4.0.17 }
 world:
   avatars:
