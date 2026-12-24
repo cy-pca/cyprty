@@ -183,10 +183,10 @@ paladin.
 
 `main.ari` and `deploy/relay/room-rules.ari` carry `tests:` blocks, which only `ari test` and
 `arigl test` run. [tests/run.sh](tests/run.sh) runs them against a relay of its own on loopback,
-with the hosts of one libcvc release (4.0.24 or newer: the room rules' energy keys need it):
+with the hosts of one libcvc release (4.0.23 or newer: the G1's battery in the room rules needs it):
 
 ```bash
-cvcpkg install ari==4.0.24 arigl==4.0.24 arisrv==4.0.24 --prefix ./deps --config release --link shared
+cvcpkg install ari==4.0.23 arigl==4.0.23 arisrv==4.0.23 --prefix ./deps --config release --link shared
 bash tests/run.sh ./deps/bin
 ```
 
