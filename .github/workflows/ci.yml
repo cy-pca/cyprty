@@ -129,8 +129,9 @@ jobs:
     env:
       # 4.0.19 is the first release whose hosts write shards. 4.0.22's relay no longer logs a line for
       # each verb only the tests call, and its coverage counts a program that opens with a `;`
-      # comment (transfix/libcvc#1955).
-      LIBCVC: 4.0.22
+      # comment (transfix/libcvc#1955). 4.0.23 is the first that reads a controller's policy: in the
+      # room rules (transfix/libcvc#2020), and `ari test` fails a document that loads with a warning.
+      LIBCVC: 4.0.23
     steps:
       - uses: actions/checkout@v4
 

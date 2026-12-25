@@ -13,6 +13,20 @@
 # (find_avatar_skin). The page preloads them from share/cyprty/skins (its ariadne.config.json sets
 # CVC_AVATAR_SKINS); a native client finds them in a prefix with mujoco-characters 0.3.0. A client
 # without them draws the robot's boxes.
+#
+# The G1's battery (libcvc ARIADNE_WORLDS.md section 18.13, docs/MUJOCO.md "Energy"): every
+# avatar's battery refills from the room's shared reserve, at a rate set by what it is doing, and a
+# G1's motors draw on its battery. The room keeps libcvc's defaults for people and the shared
+# reserve (sized for a room of several people). The G1 gets its own battery, 120 kJ (four people's:
+# 54 minutes walking at 0.8 m/s, where it draws 337 W against its 300 W walking refill).
+# What reads it: a relay before libcvc 4.0.23 warns that a controller's policy: is unknown and
+# ignores it; 4.0.23 (transfix/libcvc#2020) takes reserve_max. The shared reserve and a G1 that
+# pays for its motors come with the release after it (transfix/libcvc#2069). That release also
+# reads refill_run, which the G1's run (only a fast walk, 1 m/s) should get at a walk's 300 W, not
+# a person's 100 W; it is added once that release is out, since 4.0.23 warns that it is unknown and
+# `ari test` fails a document that loads with a warning. min_libcvc stays the first release that
+# runs humanoid@1, so an older relay still serves the room (with the G1 on the defaults), and
+# tests/run.sh needs 4.0.23.
 meta: { name: cyprty room rules, min_libcvc: 4.0.17 }
 world:
   avatars:
@@ -23,7 +37,8 @@ world:
         controllers: [humanoid@1]
         skin: { file: g1_mannequin.skn, texture: g1_mannequin.png }
   controllers:
-    humanoid@1: { kernel: humanoid, version: 1, params: { max_vx: 1.0, walk_speed: 0.8 } }
+    humanoid@1: { kernel: humanoid, version: 1, params: { max_vx: 1.0, walk_speed: 0.8 },
+                  policy: { energy: { reserve_max: 120000 } } }
 
 # The rules as a participant meets them (tests/run.sh): `arisrv --doc` serves this file, and `ari
 # test --relay URL --relay-room ROOM --set room=ROOM` runs these tests in a client of that relay.
