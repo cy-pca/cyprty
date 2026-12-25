@@ -19,10 +19,12 @@
 # that key; a controller named keeps what the block leaves out, each param and each key of its own
 # policy: given replacing that one, and ~ giving a policy key back to the room's; archetypes:
 # replaces the list. Each controller's policy (max_speed, allow_vertical, and the energy keys:
-# enabled, force_max, power_max, power_rest, reserve_max, transport_cost, run_cost, empty,
-# recover_fraction) sets how its avatars move and spend, over the room's. It checks the result as
-# it checks room-rules.ari, and a block that does not hold changes nothing. Every holon (the
-# relay's and each client's) switches to the new rules on the same tick, half a second on.
+# enabled, force_max, power_max, the refills refill_rest, refill_walk, refill_run and
+# refill_exhausted (libcvc 4.0.24 on; power_rest sets each not given), reserve_max, transport_cost,
+# run_cost, empty, recover_fraction) sets how its avatars move and spend, over the room's. It
+# checks the result as it checks room-rules.ari, and a block that does not hold changes nothing.
+# Every holon (the relay's and each client's) switches to the new rules on the same tick, half a
+# second on.
 # vehicles: stay room-rules.ari's. (libcvc's server.rules, an admin's call; ARIADNE_WORLDS.md
 # section 3.)
 #

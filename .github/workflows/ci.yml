@@ -131,7 +131,8 @@ jobs:
       # each verb only the tests call, and its coverage counts a program that opens with a `;`
       # comment (transfix/libcvc#1955). 4.0.23 is the first that reads a controller's policy: in the
       # room rules (transfix/libcvc#2020), and `ari test` fails a document that loads with a warning.
-      LIBCVC: 4.0.23
+      # 4.0.24 is the first that reads refill_run there (transfix/libcvc#2069).
+      LIBCVC: 4.0.24
     steps:
       - uses: actions/checkout@v4
 
